@@ -1,0 +1,19 @@
+# Pola IoC command line untuk Cek-Keamanan-Laptop.ps1
+# Satu regular expression per baris (tanpa huruf besar/kecil). Baris diawali # diabaikan.
+-enc(odedcommand)?\s
+frombase64string
+iex\s*\(
+invoke-expression
+downloadstring
+downloadfile
+net\.webclient
+bitsadmin.+/transfer
+certutil.+-urlcache
+mshta\s+(http|javascript|vbscript)
+regsvr32.+/i:http
+rundll32.+javascript
+-w(indowstyle)?\s+hidden
+-nop\s
+vssadmin.+delete
+wmic.+shadowcopy.+delete
+bcdedit.+recoveryenabled
