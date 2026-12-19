@@ -190,7 +190,11 @@ Uji 'permintaan memakai model, adaptive thinking, fallback, effort' {
     Harus (-not $b.PSObject.Properties['temperature']) 'temperature tidak boleh dikirim'
     Harus (@($b.tools | Where-Object { $_.strict -ne $true }).Count -eq 0) 'semua alat strict'
 }
-Uji 'data pengguna disamarkan sebelum dikirim' { $script:BodyTerkirim[0] -notmatch 'budi\.santoso' -and $script:BodyTerkirim[0] -match '<PENGGUNA>' }
+Uji 'data pengguna disamarkan sebelum dikirim' {
+    # PowerShell 5.1 meng-escape '<' menjadi \u003c di JSON, jadi periksa isi setelah di-decode
+    $isi = ($script:BodyTerkirim[0] | ConvertFrom-Json).messages[0].content
+    Harus ($isi -notmatch 'budi\.santoso' -and $isi -match '<PENGGUNA>') $isi
+}
 Uji 'hasil alat dikirim balik dalam satu pesan, blok thinking dipertahankan' {
     $b = $script:BodyTerkirim[1] | ConvertFrom-Json
     $asisten = $b.messages[1]; $hasil = $b.messages[2]
