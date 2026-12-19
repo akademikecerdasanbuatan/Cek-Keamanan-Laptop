@@ -16,10 +16,14 @@ jobs:
       fail-fast: false
       matrix:
         shell: [powershell, pwsh]   # Windows PowerShell 5.1 dan PowerShell 7
+    defaults:
+      run:
+        shell: ${{ matrix.shell }}
     steps:
       - uses: actions/checkout@v4
+      - name: Versi PowerShell
+        run: $PSVersionTable.PSVersion.ToString()
       - name: Uji unit
-        shell: ${{ matrix.shell }}
         run: .\tests\Uji.ps1
 
   windows-nyata:
