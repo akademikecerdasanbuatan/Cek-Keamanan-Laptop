@@ -1,0 +1,47 @@
+# Domain resmi per merek/instansi, dipakai untuk mendeteksi situs tiruan (phishing).
+# Format: merek: domain1, domain2, ...   (subdomain dari domain di sini otomatis dianggap resmi)
+# Tambahkan domain resmi instansi/kantor Anda sendiri agar tidak dianggap tiruan.
+# Catatan: situs .go.id dianggap resmi; situs pemerintah yang diretas tetap bisa
+# berbahaya, jadi perhatikan peringatan Defender/SmartScreen.
+pemerintah: go.id, mil.id, polri.go.id
+bpjs: bpjs-kesehatan.go.id, bpjsketenagakerjaan.go.id
+bca: bca.co.id, klikbca.com
+bri: bri.co.id
+mandiri: bankmandiri.co.id
+bni: bni.co.id
+btn: btn.co.id
+bsi: bankbsi.co.id
+cimbniaga: cimbniaga.co.id
+danamon: danamon.co.id
+permata: permatabank.com
+jenius: jenius.com
+dana: dana.id
+ovo: ovo.id
+gopay: gojek.com, gopay.co.id
+shopee: shopee.co.id, shopee.com
+tokopedia: tokopedia.com
+bukalapak: bukalapak.com
+lazada: lazada.co.id
+traveloka: traveloka.com
+jne: jne.co.id
+jnt: jet.co.id
+posindonesia: posindonesia.co.id
+sicepat: sicepat.com
+pln: pln.co.id
+telkomsel: telkomsel.com
+telkom: telkom.co.id, indihome.co.id
+whatsapp: whatsapp.com, whatsapp.net, wa.me
+google: google.com, google.co.id, gmail.com, googleapis.com, gstatic.com, googleusercontent.com, googlevideo.com, googletagmanager.com, google-analytics.com, googlesyndication.com, youtube.com, ytimg.com
+microsoft: microsoft.com, microsoftonline.com, live.com, office.com, office365.com, outlook.com, sharepoint.com, onedrive.com, windows.net, windows.com, windowsupdate.com, azure.com, bing.com, msn.com, skype.com, msftconnecttest.com, msedge.net, office.net, microsoft365.com, onenote.com
+apple: apple.com, icloud.com
+meta: facebook.com, fbcdn.net, instagram.com, cdninstagram.com, messenger.com, meta.com
+paypal: paypal.com
+netflix: netflix.com, nflxvideo.net
+amazon: amazon.com, amazonaws.com
+telegram: telegram.org, t.me
+linkedin: linkedin.com, licdn.com
+github: github.com, githubusercontent.com
+docusign: docusign.com, docusign.net
+dropbox: dropbox.com
+zoom: zoom.us
+anthropic: anthropic.com, claude.ai

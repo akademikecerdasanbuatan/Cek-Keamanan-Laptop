@@ -1,0 +1,50 @@
+name: Uji
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: Uji unit (${{ matrix.shell }})
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]   # Windows PowerShell 5.1 dan PowerShell 7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Uji unit
+        shell: ${{ matrix.shell }}
+        run: .\tests\Uji.ps1
+
+  windows-nyata:
+    name: Uji di Windows nyata (5.1)
+    runs-on: windows-latest
+    needs: unit
+    steps:
+      - uses: actions/checkout@v4
+      - name: Perkuat (rencana saja, -WhatIf)
+        shell: powershell
+        run: .\PelindungLaptop.ps1 perkuat -WhatIf
+      - name: Triage asli tetap berjalan
+        shell: powershell
+        run: |
+          $o = Join-Path $env:RUNNER_TEMP 'triage'; New-Item -ItemType Directory $o -Force | Out-Null
+          .\Cek-Keamanan-Laptop.ps1 -OutRoot $o -TanpaZip | Out-Null
+          $t = Get-ChildItem $o -Recurse -Filter 00_TEMUAN.csv | Select-Object -First 1
+          if (-not $t) { throw '00_TEMUAN.csv tidak dibuat' }
+          Import-Csv $t.FullName | Format-Table -AutoSize | Out-String -Width 200
+      - name: Pindai mendalam (tanpa Defender)
+        shell: powershell
+        run: .\PelindungLaptop.ps1 pindai -TanpaDefender
+      - name: Simulasi serangan - mode pantau (deteksi tanpa tindakan)
+        shell: powershell
+        run: .\tests\Simulasi-Serangan.ps1 -Mode pantau
+      - name: Simulasi serangan - mode seimbang (respons otomatis)
+        shell: powershell
+        run: .\tests\Simulasi-Serangan.ps1 -Mode seimbang

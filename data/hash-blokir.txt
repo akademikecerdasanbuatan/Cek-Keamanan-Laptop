@@ -1,0 +1,4 @@
+# Daftar hash SHA256 file berbahaya yang diketahui (satu per baris, boleh diberi
+# komentar setelah spasi). Isi dari laporan CSIRT instansi, BSSN, atau threat intel.
+# Contoh format:
+# 0000000000000000000000000000000000000000000000000000000000000000 contoh-tidak-nyata
