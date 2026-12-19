@@ -41,8 +41,12 @@ $kasusDomain = @(
     @{ D = 'example.org';                 Min = 0;  Maks = 15 }
     @{ D = 'abcabc.com';                  Min = 0;  Maks = 15 }
     @{ D = 'cdn.jsdelivr.net';            Min = 0;  Maks = 15 }
+    @{ D = 'hosted-compute-watchdog-prod-eus-02.githubapp.com'; Min = 0; Maks = 0 }
+    @{ D = 'bcasyariah.co.id';            Min = 0;  Maks = 49 }
+    @{ D = 'mandirisekuritas.co.id';      Min = 0;  Maks = 49 }
     @{ D = 'klikbca-verifikasi.xyz';      Min = 70; Maks = 100 }
     @{ D = 'kllkbca.com';                 Min = 50; Maks = 100 }
+    @{ D = 'klikbca.net';                 Min = 50; Maks = 100 }
     @{ D = 'tokopedla.com';               Min = 50; Maks = 100 }
     @{ D = 'bca-promo.top';               Min = 70; Maks = 100 }
     @{ D = 'djp-pajak-go-id.com';         Min = 50; Maks = 100 }
@@ -106,6 +110,10 @@ Uji 'ransomware 95 (seimbang): hentikan otomatis, isolasi perlu persetujuan' {
     Harus (($t | Where-Object Aksi -eq 'HentikanProses').Otomatis -eq $true)
     Harus (($t | Where-Object Aksi -eq 'AktifkanCFA').Otomatis -eq $true)
     Harus (($t | Where-Object Aksi -eq 'IsolasiJaringan').Otomatis -eq $false)
+}
+Uji 'biner sistem yang disalahgunakan tidak diusulkan untuk karantina' {
+    $p = New-Peristiwa -Jenis 'Ransomware' -Skor 100 -Judul 'u' -ProsesId 7 -Path 'C:\Windows\System32\cmd.exe'
+    -not (Get-KeputusanTindakan -Peristiwa $p -Konf $konf | Where-Object Aksi -eq 'Karantina')
 }
 $kPantau = Get-Konfigurasi; $kPantau.mode = 'pantau'
 Uji 'mode pantau tidak pernah bertindak otomatis' { -not (Get-KeputusanTindakan -Peristiwa $psRw -Konf $kPantau | Where-Object { $_.Aksi -ne 'Notifikasi' -and $_.Otomatis }) }

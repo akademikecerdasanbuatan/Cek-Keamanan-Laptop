@@ -27,6 +27,8 @@ function Get-KeputusanTindakan {
     param([Parameter(Mandatory)]$Peristiwa, [Parameter(Mandatory)]$Konf)
     $hasil = New-Object System.Collections.Generic.List[object]
     $skor = [int]$Peristiwa.Skor
+    # Biner sistem/program terpasang (mis. powershell.exe, cmd.exe yang disalahgunakan) tidak dikarantina
+    $bolehKarantina = $Peristiwa.Path -and $Peristiwa.Path -notmatch '(?i)^[A-Z]:\\(Windows|Program Files|Program Files \(x86\))\\'
     $ambang = Get-AmbangOtomatis $Konf
     $oto = ($skor -ge $ambang)
 
@@ -40,12 +42,12 @@ function Get-KeputusanTindakan {
             if ($Peristiwa.ProsesId -gt 0) { $hasil.Add([pscustomobject]@{ Aksi = 'HentikanProses'; Target = $Peristiwa.ProsesId; Otomatis = $oto; Alasan = 'Menghentikan proses yang diduga mengenkripsi/menghapus backup' }) }
             # Mengaktifkan Controlled Folder Access tidak merusak apa pun, jadi selalu otomatis kecuali mode pantau
             $hasil.Add([pscustomobject]@{ Aksi = 'AktifkanCFA'; Target = 'Defender'; Otomatis = ($Konf.mode -ne 'pantau'); Alasan = 'Mengunci folder dokumen dari penulisan oleh aplikasi tak dikenal' })
-            if ($Peristiwa.Path -and $skor -ge 90) { $hasil.Add([pscustomobject]@{ Aksi = 'Karantina'; Target = $Peristiwa.Path; Otomatis = $oto; Alasan = 'Mengisolasi file program ransomware' }) }
+            if ($bolehKarantina -and $skor -ge 90) { $hasil.Add([pscustomobject]@{ Aksi = 'Karantina'; Target = $Peristiwa.Path; Otomatis = $oto; Alasan = 'Mengisolasi file program ransomware' }) }
             if ($skor -ge 95) { $hasil.Add([pscustomobject]@{ Aksi = 'IsolasiJaringan'; Target = 'SemuaProfil'; Otomatis = $false; Alasan = 'Mencegah penyebaran ke jaringan kantor dan eksfiltrasi data' }) }
         }
         { $_ -in 'Proses','Kredensial','Persistence' } {
             if ($Peristiwa.ProsesId -gt 0) { $hasil.Add([pscustomobject]@{ Aksi = 'HentikanProses'; Target = $Peristiwa.ProsesId; Otomatis = $oto; Alasan = 'Menghentikan proses berbahaya' }) }
-            if ($Peristiwa.Path -and $Peristiwa.Path -match $script:PolaLokasiRawan) { $hasil.Add([pscustomobject]@{ Aksi = 'Karantina'; Target = $Peristiwa.Path; Otomatis = $oto; Alasan = 'File program berada di folder rawan' }) }
+            if ($bolehKarantina -and $Peristiwa.Path -match $script:PolaLokasiRawan) { $hasil.Add([pscustomobject]@{ Aksi = 'Karantina'; Target = $Peristiwa.Path; Otomatis = $oto; Alasan = 'File program berada di folder rawan' }) }
             if ($Peristiwa.Remote) { $hasil.Add([pscustomobject]@{ Aksi = 'BlokirIP'; Target = $Peristiwa.Remote; Otomatis = $oto; Alasan = 'Memutus kemungkinan server C2' }) }
         }
         'Scam' {
@@ -53,7 +55,7 @@ function Get-KeputusanTindakan {
             if ($Peristiwa.ProsesId -gt 0) { $hasil.Add([pscustomobject]@{ Aksi = 'HentikanProses'; Target = $Peristiwa.ProsesId; Otomatis = ($Konf.mode -eq 'agresif' -and $skor -ge 90); Alasan = 'Memutus sesi remote yang tidak Anda minta' }) }
         }
         { $_ -in 'Phishing','File' } {
-            if ($Peristiwa.Path) { $hasil.Add([pscustomobject]@{ Aksi = 'Karantina'; Target = $Peristiwa.Path; Otomatis = $oto; Alasan = 'Memindahkan file phishing/berbahaya ke karantina' }) }
+            if ($bolehKarantina) { $hasil.Add([pscustomobject]@{ Aksi = 'Karantina'; Target = $Peristiwa.Path; Otomatis = $oto; Alasan = 'Memindahkan file phishing/berbahaya ke karantina' }) }
             if ($Peristiwa.Domain) {
                 $otoDom = $oto -and [bool]$Konf.phishing.blokir_domain_otomatis
                 $hasil.Add([pscustomobject]@{ Aksi = 'BlokirDomain'; Target = $Peristiwa.Domain; Otomatis = $otoDom; Alasan = 'Memblokir akses ke domain tiruan' })

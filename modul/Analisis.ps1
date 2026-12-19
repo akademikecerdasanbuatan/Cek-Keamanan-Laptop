@@ -95,17 +95,24 @@ function Get-SkorDomain {
     foreach ($m in $Resmi.Keys) {
         # Token merek: nama merek + label domain resminya (mis. 'bca', 'klikbca')
         $token = @($m) + @($Resmi[$m] | ForEach-Object { ((Get-DomainTerdaftar $_) -split '\.')[0] }) | Select-Object -Unique
-        $cocok = $false
+        $cocok = $false; $homoglif = $false
         foreach ($t in $token) {
             $t = $t.Replace('-', '')
             if ($t.Length -lt 3) { continue }
             if ($t.Length -le 3) {
                 # merek pendek (bca, bri, bni) wajib berdiri sendiri agar 'abcabc.com' tidak ikut terdeteksi
                 if ($d -match "(^|[.\-\d])$([regex]::Escape($t))([.\-\d]|$)") { $cocok = $true }
-            } elseif ($d.Replace('-', '').Contains($t) -or $kerangka.Contains((ConvertTo-KerangkaHomoglif $t))) { $cocok = $true }
+            } elseif ($d.Replace('-', '').Contains($t)) { $cocok = $true }
+            elseif ($t.Length -ge 5 -and $kerangka.Contains((ConvertTo-KerangkaHomoglif $t))) { $cocok = $true; $homoglif = $true }
             if ($cocok) { break }
         }
-        if ($cocok) { $skor += 50; $merekTerkait = $m; $alasan.Add("Memuat nama merek '$m' tetapi bukan domain resminya"); break }
+        if ($homoglif) {
+            # Ejaan dibuat mirip (kllkbca, tokopedla, rnandiri): niat menipu jelas
+            $skor += 55; $merekTerkait = $m; $alasan.Add("Meniru ejaan merek '$m' dengan huruf mirip (homoglif)"); break
+        }
+        # Nama merek saja belum cukup untuk peringatan (mis. anak usaha sah 'bcasyariah.co.id');
+        # skor naik tajam bila digabung TLD berisiko atau kata umpan (lihat di bawah).
+        if ($cocok) { $skor += 40; $merekTerkait = $m; $alasan.Add("Memuat nama merek '$m' tetapi bukan domain resminya"); break }
     }
     # Salah ketik (typosquatting) terhadap label domain resmi
     if (-not $merekTerkait) {
@@ -128,6 +135,9 @@ function Get-SkorDomain {
     if ($kena.Count) { $skor += [Math]::Min(30, 10 * $kena.Count); $alasan.Add("Kata umpan: $($kena -join ', ')") }
     if (($label.ToCharArray() | Where-Object { $_ -eq '-' }).Count -ge 3) { $skor += 10; $alasan.Add('Banyak tanda hubung di nama domain') }
     if (($d -split '\.').Count -ge 5) { $skor += 10; $alasan.Add('Subdomain berlapis-lapis') }
+    $labelResmi = @($semuaResmi | ForEach-Object { ((Get-DomainTerdaftar $_) -split '\.')[0] } | Where-Object { $_.Length -ge 5 })
+    if ($labelResmi -contains $label) { $skor += 20; $alasan.Add("Nama '$label' persis domain resmi tetapi dengan akhiran lain ($terdaftar)") }
+    if ($merekTerkait -and ($script:TldBerisiko -contains $tld -or $kena.Count)) { $skor += 15; $alasan.Add('Kombinasi nama merek dengan TLD berisiko/kata umpan (pola khas situs tiruan)') }
     if ($label.Length -ge 20 -and (Get-EntropiTeks $label) -gt 3.8) { $skor += 10; $alasan.Add('Nama domain tampak acak (DGA)') }
     if ($script:Pemendek -contains $terdaftar) { $skor += 10; $alasan.Add('Layanan pemendek URL (tujuan asli tersembunyi)') }
 

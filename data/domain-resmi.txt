@@ -40,7 +40,7 @@ netflix: netflix.com, nflxvideo.net
 amazon: amazon.com, amazonaws.com
 telegram: telegram.org, t.me
 linkedin: linkedin.com, licdn.com
-github: github.com, githubusercontent.com
+github: github.com, githubusercontent.com, githubapp.com, githubassets.com
 docusign: docusign.com, docusign.net
 dropbox: dropbox.com
 zoom: zoom.us

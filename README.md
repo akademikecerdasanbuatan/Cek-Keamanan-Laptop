@@ -9,7 +9,7 @@ Proteksi endpoint Windows berbasis **agentic AI** terhadap virus, malware, ranso
 | **Penguatan** | `perkuat` | Mengaktifkan anti-ransomware & anti-phishing bawaan Windows: Controlled Folder Access, 16 aturan ASR, Network Protection, SmartScreen, blokir makro internet, dll. Bisa dikembalikan |
 | **Agen AI** | `analisis`, `pindai -AI` | Claude menginvestigasi peristiwa secara otonom memakai alat forensik lokal yang read-only, mengorelasikan bukti, memetakan ke MITRE ATT&CK, lalu mengusulkan tindakan yang tetap melewati kebijakan lokal |
 
-> **Status: versi awal.** Logika deteksi teruji otomatis (79 uji unit) dan sensor real-time diuji dengan simulasi serangan di Windows lewat GitHub Actions. Uji lapangan di berbagai laptop dan versi Windows masih diperlukan. Laporkan bug dan false positive melalui Issues.
+> **Status: versi awal.** Logika deteksi teruji otomatis (84 uji unit) dan sensor real-time diuji dengan simulasi serangan di Windows lewat GitHub Actions. Uji lapangan di berbagai laptop dan versi Windows masih diperlukan. Laporkan bug dan false positive melalui Issues.
 
 ## Mulai cepat
 
@@ -119,7 +119,7 @@ Opsi baru: `-OutRoot <folder>` dan `-TanpaZip`. Cakupannya: antivirus & patch, k
 ## Pengujian
 
 ```powershell
-.\tests\Uji.ps1                                   # 79 uji unit, tanpa dependensi, jalan juga di Linux/macOS (pwsh)
+.\tests\Uji.ps1                                   # 84 uji unit, tanpa dependensi, jalan juga di Linux/macOS (pwsh)
 .\tests\Simulasi-Serangan.ps1 -Mode pantau        # simulasi ransomware/phishing TIDAK berbahaya (Admin)
 .\tests\Simulasi-Serangan.ps1 -Mode seimbang      # sama, dan memverifikasi respons otomatis
 ```
