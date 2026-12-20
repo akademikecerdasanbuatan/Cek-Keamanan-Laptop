@@ -17,3 +17,7 @@ rundll32.+javascript
 vssadmin.+delete
 wmic.+shadowcopy.+delete
 bcdedit.+recoveryenabled
+\|\s*iex\b
+(iwr|irm|invoke-webrequest|invoke-restmethod)\s+.*https?://.*\|\s*(iex|invoke-expression)
+curl(\.exe)?\s+.*https?://.*\|\s*(cmd|powershell|sh)
+-executionpolicy\s+bypass\s+.*https?://

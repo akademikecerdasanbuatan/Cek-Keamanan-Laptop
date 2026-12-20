@@ -19,12 +19,18 @@
 #>
 
 #Requires -Version 5.1
+param(
+    # Folder induk tempat folder hasil dibuat (bawaan: Desktop)
+    [string]$OutRoot,
+    # Jangan membuat arsip .zip (dipakai oleh PelindungLaptop.ps1 pindai)
+    [switch]$TanpaZip
+)
 $ErrorActionPreference = 'SilentlyContinue'
 $ProgressPreference    = 'SilentlyContinue'
 
 # ---------------------------------------------------------------- Persiapan
 $ts      = Get-Date -Format 'yyyyMMdd-HHmmss'
-$desktop = [Environment]::GetFolderPath('Desktop')
+$desktop = if ($OutRoot) { $OutRoot } else { [Environment]::GetFolderPath('Desktop') }
 if (-not $desktop) { $desktop = $env:USERPROFILE }
 $out     = Join-Path $desktop "CekKeamanan-$env:COMPUTERNAME-$ts"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
@@ -236,7 +242,11 @@ $pRows = foreach ($p in $procs) {
 }
 Save-Csv $pRows '05_proses'
 
+# Proses latar belakang Pelindung Laptop sendiri (powershell resmi + -File skrip di folder ini) tidak dinilai
+$selfCmd = '(?i)^"?[^"]*\\(powershell|pwsh)\.exe"?\s+-NoProfile\s+(-WindowStyle\s+Hidden\s+)?-ExecutionPolicy\s+Bypass\s+-File\s+"' +
+           [regex]::Escape((Join-Path $PSScriptRoot 'PelindungLaptop.ps1')) + '"\s+(pantau|analisis\s+-IdPeristiwa\s+[0-9a-f]{12})\s*$'
 foreach ($r in $pRows) {
+    if ($r.CommandLine -match $selfCmd -and $r.Path -match '(?i)\\(WindowsPowerShell\\v1\.0\\powershell|PowerShell\\\d+\\pwsh)\.exe$') { continue }
     $unsigned = $r.Signature -notlike 'Valid*'
     if ($r.Path -and $unsigned -and $r.Path -match $UserWritable) {
         Add-Flag 'High' 'Proses' "Proses tanpa tanda tangan valid berjalan dari lokasi rawan: $($r.Nama) (PID $($r.PID)) $($r.Path) [$($r.Signature)]"
@@ -341,7 +351,9 @@ foreach ($a in $auto) {
     }
 }
 
-$tasks = Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' }
+# Task milik Pelindung Laptop sendiri (menjalankan skrip di folder ini) tidak dinilai
+$selfScript = [regex]::Escape((Join-Path $PSScriptRoot 'PelindungLaptop.ps1'))
+$tasks = Get-ScheduledTask | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and -not ($_.TaskPath -eq '\PelindungLaptop\' -and (($_.Actions.Arguments) -join ' ') -match $selfScript) }
 $tRows = foreach ($t in $tasks) {
     foreach ($act in $t.Actions) {
         [pscustomobject]@{
@@ -628,7 +640,7 @@ $summaryPath = Join-Path $out '00_RINGKASAN.txt'
 $summary | Set-Content -Path $summaryPath -Encoding UTF8
 
 $zip = "$out.zip"
-Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
+if (-not $TanpaZip) { Compress-Archive -Path "$out\*" -DestinationPath $zip -Force } else { $zip = '(tidak dibuat)' }
 
 Write-Host ""
 Write-Host $summary
