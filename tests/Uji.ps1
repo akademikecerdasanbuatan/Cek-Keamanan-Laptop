@@ -77,6 +77,20 @@ Uji 'file HTML login bank palsu dinilai >= 90 beserta domain tujuannya' {
     Set-Content -LiteralPath $f -Value '<html><body>Klik BCA<form action="https://klikbca-verifikasi.xyz/p.php"><input type="password" name="pin"></form></body></html>'
     try { $p = Get-PenilaianFile -Path $f -Resmi $resmi; Harus ($p.Skor -ge 90 -and $p.Jenis -eq 'Phishing' -and $p.Domain -eq 'klikbca-verifikasi.xyz') "$($p.Skor) $($p.Domain)" } finally { Remove-Item $f }
 }
+Uji 'mode pindai cepat mempertahankan deteksi phishing HTML' {
+    $f = Join-Path ([IO.Path]::GetTempPath()) ('uji-' + [guid]::NewGuid().ToString('N').Substring(0, 6) + '.html')
+    Set-Content -LiteralPath $f -Value '<html><body>BCA<form action="https://klikbca-verifikasi.xyz/p.php"><input type="password" name="pin"></form></body></html>'
+    try {
+        $normal = Get-PenilaianFile -Path $f -Resmi $resmi
+        $cepat = Get-PenilaianFile -Path $f -Resmi $resmi -PindaiCepat
+        Harus ($cepat.Skor -eq $normal.Skor -and $cepat.Jenis -eq $normal.Jenis -and $cepat.Domain -eq $normal.Domain) "$($normal.Skor) != $($cepat.Skor)"
+        $info = Get-InfoFile -Path $f -PindaiCepat
+        Harus ($null -eq $info.Entropi -and $null -eq $info.HeaderTidakCocok) 'analisis byte mendalam tidak dilewati'
+        $hb = @{}; $hb[$info.SHA256] = 'uji'
+        $blokir = Get-PenilaianFile -Path $f -HashBlokir $hb -Resmi $resmi -PindaiCepat
+        Harus ($blokir.Skor -eq 100) "hash blokir tidak terdeteksi: $($blokir.Skor)"
+    } finally { Remove-Item $f }
+}
 Uji 'HTML biasa bernilai 0' { (Get-SkorHtmlLampiran -Isi '<html><body><h1>Halo</h1><p>Rapat jam 10.</p></body></html>').Skor -eq 0 }
 Uji 'ekstensi ganda invoice.pdf.exe' { (Get-SkorNamaFile -Nama 'invoice.pdf.exe').Skor -ge 60 }
 Uji 'APK undangan pernikahan (scam WhatsApp)' { (Get-SkorNamaFile -Nama 'Undangan Pernikahan Digital.apk').Skor -ge 70 }

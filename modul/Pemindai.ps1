@@ -38,19 +38,19 @@ function Get-TargetLnk([string]$Path) {
 
 function Get-InfoFile {
     <# Ringkasan forensik satu file, dipakai pemindai dan agen AI. #>
-    param([Parameter(Mandatory)][string]$Path)
+    param([Parameter(Mandatory)][string]$Path, [switch]$PindaiCepat)
     if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return [pscustomobject]@{ Path = $Path; Ada = $false } }
     $f = Get-Item -LiteralPath $Path -Force
-    $awal = Read-AwalFile $f.FullName 65536
+    $awal = if ($PindaiCepat) { [byte[]]@() } else { Read-AwalFile $f.FullName 65536 }
     $motw = Get-MarkOfTheWeb $f.FullName
     $ext = $f.Extension.TrimStart('.').ToLower()
     [pscustomobject]@{
         Path = $f.FullName; Ada = $true; Ukuran = $f.Length
         Dibuat = $f.CreationTime.ToString('s'); Diubah = $f.LastWriteTime.ToString('s')
         SHA256 = (Get-FileHash -LiteralPath $f.FullName -Algorithm SHA256 -ErrorAction SilentlyContinue).Hash
-        TandaTangan = if ($ext -in 'exe','dll','scr','msi','sys','ps1','cab','appx','msix') { Get-StatusTandaTangan $f.FullName } else { 'n/a' }
-        Entropi = Get-Entropi $awal
-        HeaderTidakCocok = Test-TandaFileTidakCocok -Ekstensi $ext -Data $awal
+        TandaTangan = if (-not $PindaiCepat -and $ext -in 'exe','dll','scr','msi','sys','ps1','cab','appx','msix') { Get-StatusTandaTangan $f.FullName } else { 'n/a' }
+        Entropi = if ($PindaiCepat) { $null } else { Get-Entropi $awal }
+        HeaderTidakCocok = if ($PindaiCepat) { $null } else { Test-TandaFileTidakCocok -Ekstensi $ext -Data $awal }
         ZonaAsal = if ($motw) { $motw.ZoneId } else { $null }
         UrlUnduhan = if ($motw) { $motw.HostUrl } else { $null }
         UrlPerujuk = if ($motw) { $motw.ReferrerUrl } else { $null }
@@ -63,11 +63,14 @@ function Get-PenilaianFile {
       Menilai satu file dan mengembalikan objek peristiwa (atau $null bila aman).
       Menggabungkan nama file, asal unduhan, isi HTML, target LNK, dan hash blokir.
     #>
-    param([Parameter(Mandatory)][string]$Path, [hashtable]$HashBlokir = @{}, [hashtable]$Resmi = (Get-DaftarDomainResmi), [string]$PolaIoc = '(?!)')
-    $info = Get-InfoFile -Path $Path
+    param([Parameter(Mandatory)][string]$Path, [hashtable]$HashBlokir = @{}, [hashtable]$Resmi = (Get-DaftarDomainResmi), [string]$PolaIoc = '(?!)', [switch]$PindaiCepat)
+    $info = Get-InfoFile -Path $Path -PindaiCepat:$PindaiCepat
     if (-not $info.Ada) { return $null }
     $nama = Split-Path -Leaf $info.Path
     $ext = [IO.Path]::GetExtension($nama).TrimStart('.').ToLower()
+    if ($PindaiCepat -and $info.ZonaAsal -ge 3 -and $ext -in 'exe','dll','scr','msi') {
+        $info.TandaTangan = Get-StatusTandaTangan $info.Path
+    }
     $dariInternet = $info.ZonaAsal -ge 3
     $n = Get-SkorNamaFile -Nama $nama -DariInternet $dariInternet -StatusTtd $info.TandaTangan
     $skor = $n.Skor; $al = New-Object System.Collections.Generic.List[string]; $al.AddRange([string[]]@($n.Alasan))
@@ -102,6 +105,9 @@ function Get-PenilaianFile {
     if ($n.Skor -ge 50) { $jenis = 'Phishing'; $mitre.Add('T1566') }
     if ($ext -eq 'apk') { $jenis = 'Scam' }
     if ($skor -le 0) { return $null }
+    if ($PindaiCepat -and $info.TandaTangan -eq 'n/a' -and $ext -in 'exe','dll','scr','msi','sys','ps1','cab','appx','msix') {
+        $info.TandaTangan = Get-StatusTandaTangan $info.Path
+    }
     New-Peristiwa -Jenis $jenis -Skor $skor -Judul "File berisiko: $nama" -Alasan @($al) -Path $info.Path -Domain $domain -Mitre @($mitre | Select-Object -Unique) -Bukti @{
         SHA256 = $info.SHA256; TandaTangan = $info.TandaTangan; UrlUnduhan = $info.UrlUnduhan; ZonaAsal = $info.ZonaAsal
     }
@@ -171,7 +177,7 @@ function Invoke-PindaiMendalam {
     $i = 0
     foreach ($f in $file) {
         $i++; if ($i % 100 -eq 0) { Write-Host "      ... $i / $($file.Count)" -ForegroundColor DarkGray }
-        $p = Get-PenilaianFile -Path $f.FullName -HashBlokir $hb -Resmi $resmi -PolaIoc $ioc
+        $p = Get-PenilaianFile -Path $f.FullName -HashBlokir $hb -Resmi $resmi -PolaIoc $ioc -PindaiCepat
         if ($p -and $p.Skor -ge 30) { $temuan.Add($p) }
     }
 
