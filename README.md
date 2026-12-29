@@ -141,3 +141,9 @@ Jika temuan High/skor ≥ 80 sudah terkonfirmasi: **putuskan laptop dari jaringa
 ## Kontribusi
 
 Pull request dan Issues sangat diterima, terutama: domain resmi baru di `data/domain-resmi.txt`, pola IoC baru di `pola-ioc.txt`, pengurangan false positive, dan hasil uji di berbagai versi serta bahasa Windows. Lihat juga [docs/ARSITEKTUR.md](docs/ARSITEKTUR.md).
+
+## Lisensi
+
+Dirilis di bawah [Lisensi MIT](LICENSE). © 2026 Akademi Kecerdasan Buatan Indonesia (AKBI).
+
+Anda bebas memakai, menyalin, memodifikasi, dan mendistribusikan alat ini, termasuk untuk keperluan komersial, selama pemberitahuan hak cipta dan lisensi tetap disertakan. Alat ini disediakan "apa adanya" tanpa jaminan apa pun.
